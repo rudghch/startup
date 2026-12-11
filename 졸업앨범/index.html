@@ -79,6 +79,20 @@
     }
     .error { min-height: 20px; margin: 8px 0 0; color: #c0392b; font-size: 14px; }
 
+    /* 부모님 보기 */
+    .parent { margin: -4px -4px 20px; padding: 16px; border-radius: 12px; background: #fff7e6; border: 2px solid #ffd8a8; }
+    .parent h2 { margin: 0 0 6px; }
+    .parent form { display: flex; gap: 8px; }
+    .parent form input { flex: 1; min-width: 0; margin: 0; }
+    .parent .primary { width: auto; background: #e8590c; white-space: nowrap; }
+    .login hr { margin: 0 0 18px; border: 0; border-top: 1px solid #e4def5; }
+    /* 부모님은 사진만 봐요: 고르기 버튼·올리기·결과표는 숨겨요 */
+    .parentonly { display: none; }
+    .readonly .parentonly { display: block; }
+    .readonly .studentonly, .readonly .votes, .readonly .card .tags, .readonly .sec .mineout,
+    .readonly #uploadBox, .readonly #showSelect, .readonly #sortSelect, .readonly #csvButton,
+    .readonly .viewer .foot { display: none !important; }
+
     .app { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
     .howto {
       margin: 0 0 16px;
@@ -228,6 +242,16 @@
 
   <!-- 로그인 -->
   <section class="login" id="loginBox" hidden>
+    <div class="parent">
+      <h2>👪 부모님 보기</h2>
+      <p>선생님께 받은 비밀번호를 적으면 졸업앨범 사진을 볼 수 있어요.</p>
+      <form id="parentForm">
+        <input id="parentInput" type="password" placeholder="부모님 비밀번호" autocomplete="off" maxlength="50">
+        <button type="submit" class="primary" id="parentButton">보기</button>
+      </form>
+      <p class="error" id="parentError"></p>
+    </div>
+    <hr>
     <h2 id="loginTitle">로그인</h2>
     <p>우리 반 졸업앨범에 넣을 사진을 함께 고르는 곳이에요.</p>
     <p id="loginHelp"></p>
@@ -242,7 +266,11 @@
   </section>
 
   <main class="app" id="appBox" hidden>
-    <div class="howto">
+    <p class="howto parentonly">
+      👪 <b>부모님 보기</b>예요. 아이들이 졸업앨범에 넣을 사진을 고르고 있어요. 사진을 누르면 크게 볼 수 있어요.
+      <small>아이들 얼굴이 나온 사진이니 저장하거나 다른 곳에 올리지 말아 주세요.</small>
+    </p>
+    <div class="howto studentonly">
       사진이 <b>묶음</b>(국회, 남산타워, 롯데월드 …)별로 나와 있어요.
       <ul>
         <li><b class="like">👍 좋아요</b> = 이 사진 좋아요! 마음에 드는 사진에 <b>몇 장이든</b> 누를 수 있어요.</li>
@@ -340,6 +368,11 @@
     // 메신저·잉스타·파일함과 같은 서버, 같은 계정이에요. 서버는 고치지 않고 "게시판" 이름만 새로 나눠 써요.
     const API_URL = "https://be7dswschuowu4qnq5kcuwhhiu0zdxdj.lambda-url.ap-northeast-2.on.aws/"; // 서버 주소
     const TOKEN_KEY = "messenger.token"; // 메신저·잉스타와 같은 이름이라 한 번 로그인하면 다 들어가져요
+    // 부모님 보기: 서버의 "학부모" 계정으로 로그인해요 (비밀번호는 서버에만 있고 이 파일에는 없어요).
+    // 한글 자판으로 친 비밀번호는 영어 자판 글자로 바꿔서 보내요 (한/영 키를 잘못 눌러도 들어가지게).
+    // 부모님 로그인은 다른 서비스(메신저 등)와 따로 저장해서, 부모님 컴퓨터에서 다른 서비스로 들어가지 않아요.
+    const PARENT_ID = "학부모";
+    const PARENT_TOKEN_KEY = "album.parentToken";
 
     // 사진: 게시물 하나에 사진 한 장. 서버는 게시판 하나에서 최근 100개만 돌려주니까
     // albuma 게시판에 90장이 차면 albumb, albumc … 로 넘어가요 (26개 × 90장 = 2340장까지).
@@ -355,7 +388,8 @@
     const FRESH = 60000;       // 고르기 결과를 새로 물어보기까지 (1분)
     const LINK_HOURS = 5;      // 사진 주소는 6시간 쓸 수 있어서 5시간이 지나면 목록을 새로 받아요
 
-    let token = localStorage.getItem(TOKEN_KEY);
+    let token = localStorage.getItem(PARENT_TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+    let parentMode = false; // 부모님 보기 (사진만 봐요)
     let me = null;         // 지금 로그인한 아이디
     let photos = [];       // 사진 목록 (묶음 순, 그 안에서 파일 이름 순)
     let groups = [];       // 묶음 목록 [{ key, name, photos }]
@@ -513,7 +547,7 @@
         loadedAt = Date.now();
         drawGroupSelect();
         drawAll();
-        loadAllVotes(false); // 고르기 결과는 뒤에서 차례로 받아 와요
+        if (!parentMode) loadAllVotes(false); // 고르기 결과는 뒤에서 차례로 받아 와요 (부모님 보기에서는 안 받아요)
       } catch (error) {
         $("listError").textContent = errorText(error);
         if (error.message === "NOT_LOGGED_IN") leave();
@@ -659,6 +693,7 @@
 
     function drawSummary() {
       if (!photos.length) { $("summary").textContent = ""; return; }
+      if (parentMode) { $("summary").textContent = "사진 " + photos.length + "장 · 묶음 " + groups.length + "개"; return; }
       const ready = photos.filter(known).length;
       const outDone = groups.filter(function (group) { return myOut(group.key); }).length;
       const likeCount = photos.filter(myLike).length;
@@ -742,6 +777,7 @@
     setInterval(function () {
       if (document.hidden || !me) return;
       if (Date.now() - loadedAt > LINK_HOURS * 3600000) { loadPhotos(); return; }
+      if (parentMode) return;
       const keys = new Set();
       photos.forEach(function (photo) {
         if (!visible.has(photo.sk)) return;
@@ -756,7 +792,7 @@
     // 게시판에 내 글을 하나만 남겨요: decide(지금 내 글)가 새 글을 돌려주면 올리고, null이면 취소.
     // 새 글을 먼저 올린 다음 예전 내 글을 모두 지워요 (두 기기에서 눌러 여러 개가 있어도 하나만 남아요)
     async function vote(board, decide) {
-      if (busy[board]) return;
+      if (busy[board] || parentMode) return; // 부모님 보기에서는 고르지 않아요
       busy[board] = "checking";
       repaintBoard(board);
       try {
@@ -800,8 +836,10 @@
       $("viewImg").src = photo.url;
       $("viewImg").alt = "사진 " + photo.num;
       paintViewer();
-      loadBoard(likeBoard(photo), true);
-      loadBoard(outBoard(photo.key), true);
+      if (!parentMode) {
+        loadBoard(likeBoard(photo), true);
+        loadBoard(outBoard(photo.key), true);
+      }
       const at = viewList.indexOf(photo);
       if (viewList[at + 1]) new Image().src = viewList[at + 1].url; // 다음 사진을 미리 받아 두면 넘길 때 빨라요
     }
@@ -814,7 +852,7 @@
       const outs = outsOf(photo);
       const liked = myLike(photo);
       const outSk = myOut(photo.key);
-      $("viewTitle").textContent = "#" + photo.num + " · " + photo.group + (photo.name ? " · " + photo.name : "") + " · " + (at + 1) + " / " + viewList.length;
+      $("viewTitle").textContent = "#" + photo.num + " · " + photo.group + (photo.name && !parentMode ? " · " + photo.name : "") + " · " + (at + 1) + " / " + viewList.length;
       $("viewPrev").disabled = at <= 0;
       $("viewNext").disabled = at >= viewList.length - 1;
       $("viewLike").classList.toggle("on", liked);
@@ -1061,6 +1099,7 @@
           : await call("login", { id: id, password: password });
         token = result.token;
         localStorage.setItem(TOKEN_KEY, token);
+        localStorage.removeItem(PARENT_TOKEN_KEY);
         $("loginForm").reset();
         enter(result.id);
       } catch (error) {
@@ -1071,21 +1110,64 @@
 
     function enter(id) {
       me = id;
-      $("meName").textContent = id;
+      parentMode = id === PARENT_ID;
+      document.body.classList.toggle("readonly", parentMode);
+      $("meName").textContent = parentMode ? "👪 부모님" : id;
+      $("logoutButton").textContent = parentMode ? "나가기" : "로그아웃";
       $("meBox").hidden = false;
       $("loginBox").hidden = true;
       $("appBox").hidden = false;
       loadPhotos();
     }
 
+    // ───────── 부모님 보기 ─────────
+    // 한글 자판으로 친 글자를 영어 자판 글자로 바꾸기 (예: "한글" → "gksrmf"). 영어로 친 글자는 그대로 둬요.
+    const KEY_FIRST = ["r", "R", "s", "e", "E", "f", "a", "q", "Q", "t", "T", "d", "w", "W", "c", "z", "x", "v", "g"];
+    const KEY_MIDDLE = ["k", "o", "i", "O", "j", "p", "u", "P", "h", "hk", "ho", "hl", "y", "n", "nj", "np", "nl", "b", "m", "ml", "l"];
+    const KEY_LAST = ["", "r", "R", "rt", "s", "sw", "sg", "e", "f", "fr", "fa", "fq", "ft", "fx", "fv", "fg", "a", "q", "qt", "t", "T", "d", "w", "c", "z", "x", "v", "g"];
+    const KEY_JAMO = ["r", "R", "rt", "s", "sw", "sg", "e", "E", "f", "fr", "fa", "fq", "ft", "fx", "fv", "fg", "a", "q", "Q", "qt", "t", "T", "d", "w", "W", "c", "z", "x", "v", "g",
+      "k", "o", "i", "O", "j", "p", "u", "P", "h", "hk", "ho", "hl", "y", "n", "nj", "np", "nl", "b", "m", "ml", "l"]; // ㄱ(0x3131)부터 ㅣ(0x3163)까지
+    function toKeys(text) {
+      return Array.from(text).map(function (ch) {
+        const code = ch.codePointAt(0);
+        if (code >= 0xac00 && code <= 0xd7a3) { // 완성된 글자: 첫소리·가운데소리·끝소리로 나눠요
+          const n = code - 0xac00;
+          return KEY_FIRST[Math.floor(n / 588)] + KEY_MIDDLE[Math.floor(n % 588 / 28)] + KEY_LAST[n % 28];
+        }
+        if (code >= 0x3131 && code <= 0x3163) return KEY_JAMO[code - 0x3131];
+        return ch;
+      }).join("");
+    }
+    $("parentForm").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const password = toKeys($("parentInput").value.trim());
+      if (!password) { $("parentError").textContent = "비밀번호를 적어 주세요."; return; }
+      $("parentButton").disabled = true;
+      $("parentError").textContent = "";
+      try {
+        const result = await call("login", { id: PARENT_ID, password: password });
+        token = result.token;
+        localStorage.setItem(PARENT_TOKEN_KEY, token);
+        $("parentForm").reset();
+        enter(result.id);
+      } catch (error) {
+        $("parentError").textContent = error.message === "WRONG_LOGIN" ? "비밀번호가 맞지 않아요. 선생님께 받은 비밀번호를 확인해 주세요." : errorText(error);
+      }
+      $("parentButton").disabled = false;
+    });
+
     function leave() {
       if (!me && !token) return;
       me = null;
       token = null;
+      parentMode = false;
+      document.body.classList.remove("readonly");
       photos = [];
       groups = [];
       Object.keys(boards).forEach(function (name) { delete boards[name]; });
-      localStorage.removeItem(TOKEN_KEY);
+      // 부모님 보기였으면 부모님 로그인만 지워요 (같은 컴퓨터의 다른 서비스 로그인은 그대로)
+      if (localStorage.getItem(PARENT_TOKEN_KEY)) localStorage.removeItem(PARENT_TOKEN_KEY);
+      else localStorage.removeItem(TOKEN_KEY);
       closeViewer();
       $("meBox").hidden = true;
       $("appBox").hidden = true;
@@ -1112,7 +1194,17 @@
           enter(result.id);
           return;
         } catch (error) {
-          if (error.message === "NOT_LOGGED_IN") { token = null; localStorage.removeItem(TOKEN_KEY); }
+          if (error.message === "NOT_LOGGED_IN") {
+            // 부모님 로그인이 끝났으면 지우고, 이 컴퓨터의 학생 로그인이 있으면 그걸로 다시 해 봐요
+            if (localStorage.getItem(PARENT_TOKEN_KEY)) {
+              localStorage.removeItem(PARENT_TOKEN_KEY);
+              token = localStorage.getItem(TOKEN_KEY);
+              if (token) return start();
+            } else {
+              localStorage.removeItem(TOKEN_KEY);
+            }
+            token = null;
+          }
         }
       }
       $("loginBox").hidden = false;
