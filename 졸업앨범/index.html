@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>졸업앨범 사진 고르기</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: #f6f4fb;
+      color: #1f2430;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    [hidden] { display: none !important; }
+
+    /* 맨 위 줄 */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 56px;
+      padding: 0 16px;
+      background: #6741d9;
+      color: #fff;
+    }
+    .top h1 { margin: 0; font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top a, .top button {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.15);
+      border: 0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      text-decoration: none;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .top .me { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+
+    /* 로그인 */
+    .login {
+      max-width: 400px;
+      margin: 40px auto;
+      padding: 24px;
+      background: #fff;
+      border-radius: 16px;
+      border: 2px solid #e4def5;
+    }
+    .login h2 { margin: 0 0 6px; }
+    .login p { margin: 0 0 16px; color: #5b6272; font-size: 14px; }
+    .login input { display: block; width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #c9d0dc; border-radius: 8px; }
+    .login .link { background: none; border: 0; color: #6741d9; padding: 8px 0; text-decoration: underline; }
+    .primary {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #6741d9;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .login .primary { width: 100%; }
+    .primary:disabled { opacity: 0.5; }
+    .soft {
+      padding: 7px 12px;
+      border: 1px solid #c9d0dc;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 14px;
+      color: inherit;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .error { min-height: 20px; margin: 8px 0 0; color: #c0392b; font-size: 14px; }
+
+    .app { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+    .howto {
+      margin: 0 0 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid #e4def5;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    .howto ul { margin: 4px 0; padding-left: 20px; }
+    .howto b.like { color: #1e8e5a; }
+    .howto b.out { color: #c0392b; }
+    .howto small { display: block; color: #5b6272; font-size: 13px; }
+
+    /* 사진 올리기 */
+    details.upload { margin-bottom: 16px; border-radius: 14px; background: #fff; border: 1px solid #e4def5; }
+    details.upload summary { padding: 12px 16px; font-weight: bold; cursor: pointer; }
+    .upload .inside { padding: 0 16px 16px; }
+    .upload label { display: block; margin-bottom: 10px; font-size: 14px; color: #5b6272; }
+    .upload label input { display: block; width: 100%; max-width: 360px; margin-top: 4px; padding: 8px 10px; border: 1px solid #c9d0dc; border-radius: 8px; color: #1f2430; }
+    .drop {
+      padding: 24px 16px;
+      border: 2px dashed #b3a2e8;
+      border-radius: 14px;
+      text-align: center;
+    }
+    .drop.over { border-color: #6741d9; background: #f1edff; }
+    .drop b { display: block; margin-bottom: 10px; font-size: 17px; }
+    .drop small { display: block; margin-top: 10px; color: #5b6272; font-size: 13px; line-height: 1.6; }
+    .upstate { margin: 10px 0 0; font-size: 14px; }
+    .upstate .bar { height: 8px; margin-top: 6px; border-radius: 4px; background: #e4def5; overflow: hidden; }
+    .upstate .bar i { display: block; height: 100%; width: 0; background: #6741d9; transition: width 0.2s; }
+    .upfail { margin: 6px 0 0; padding-left: 18px; color: #c0392b; font-size: 13px; }
+
+    /* 고르기 도구 */
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+    .tools select { padding: 7px 8px; border: 1px solid #c9d0dc; border-radius: 8px; background: #fff; max-width: 100%; }
+    .tools .grow { flex: 1; }
+    .summary { margin: 0 0 12px; color: #5b6272; font-size: 14px; }
+    .summary b { color: #1f2430; }
+
+    /* 묶음 */
+    .sec { margin: 0 0 28px; scroll-margin-top: 66px; }
+    .sec h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 4px; font-size: 21px; }
+    .sec h2 small { color: #5b6272; font-size: 14px; font-weight: normal; }
+    .sec .mineout { margin: 0 0 10px; font-size: 14px; color: #5b6272; }
+    .sec .mineout b { color: #c0392b; }
+    .sec .mineout.done { color: #1f2430; }
+
+    /* 사진 목록 */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      background: #fff;
+      border: 3px solid #e4def5;
+      overflow: hidden;
+    }
+    .card.like { border-color: #2fb36f; }
+    .card.out { border-color: #e05a4b; }
+    .card .pic { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: #ece9f3; }
+    .card .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card .num {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 13px;
+    }
+    .card .tags { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
+    .card .tags span { padding: 2px 7px; border-radius: 8px; font-size: 13px; font-weight: bold; color: #fff; }
+    .card .tags .l { background: #2fb36f; }
+    .card .tags .o { background: #e05a4b; }
+    .card .name { padding: 6px 10px 0; color: #5b6272; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .votes { display: flex; gap: 6px; padding: 8px; }
+    .vote {
+      flex: 1;
+      padding: 8px 4px;
+      border: 2px solid #d6dbe6;
+      border-radius: 10px;
+      background: #fff;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .vote .n { display: inline-block; min-width: 1.2em; font-weight: bold; }
+    .vote.like:hover { border-color: #2fb36f; }
+    .vote.out:hover { border-color: #e05a4b; }
+    .vote.like.on { background: #2fb36f; border-color: #2fb36f; color: #fff; }
+    .vote.out.on { background: #e05a4b; border-color: #e05a4b; color: #fff; }
+    .vote:disabled { opacity: 0.6; }
+    .empty { padding: 40px 0; text-align: center; color: #5b6272; }
+
+    /* 크게 보기 창 */
+    dialog.viewer { width: min(1100px, calc(100% - 16px)); height: min(94vh, 960px); max-height: none; padding: 0; border: 0; border-radius: 14px; overflow: hidden; }
+    dialog.viewer::backdrop { background: rgba(0, 0, 0, 0.75); }
+    .viewer .frame { display: flex; flex-direction: column; height: 100%; }
+    .viewer .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #6741d9; color: #fff; }
+    .viewer .head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+    .viewer .head button { padding: 6px 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 14px; white-space: nowrap; }
+    .viewer .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #22252c; }
+    .viewer .stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .viewer .arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 64px;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      font-size: 30px;
+    }
+    .viewer .arrow:disabled { opacity: 0.2; }
+    .viewer .prev { left: 8px; }
+    .viewer .next { right: 8px; }
+    .viewer .foot { padding: 12px; background: #fff; }
+    .viewer .bigvotes { display: flex; gap: 10px; }
+    .viewer .bigvotes .vote { padding: 12px 6px; font-size: 17px; }
+    .viewer .who { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; font-size: 13px; color: #5b6272; }
+    .viewer .who span { overflow-wrap: anywhere; }
+    .viewer .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; color: #5b6272; }
+    .viewer .del { color: #c0392b; border-color: #e8b4ad; }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .vote { font-size: 13px; padding: 7px 2px; }
+      .viewer .bigvotes .vote { font-size: 15px; }
+      .viewer .keys { display: none; }
+      #meName { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>📸 졸업앨범 사진 고르기</h1>
+    <div class="me" id="meBox" hidden>
+      <b id="meName"></b>
+      <button type="button" id="logoutButton">로그아웃</button>
+    </div>
+    <a href="../">🏠 처음 화면</a>
+  </header>
+
+  <!-- 로그인 -->
+  <section class="login" id="loginBox" hidden>
+    <h2 id="loginTitle">로그인</h2>
+    <p>우리 반 졸업앨범에 넣을 사진을 함께 고르는 곳이에요.</p>
+    <p id="loginHelp"></p>
+    <form id="loginForm">
+      <input id="idInput" placeholder="아이디" autocomplete="username" maxlength="12">
+      <input id="passwordInput" type="password" placeholder="비밀번호" autocomplete="current-password" maxlength="50">
+      <input id="codeInput" placeholder="가입 코드 (선생님께 물어보세요)" hidden>
+      <button type="submit" class="primary" id="loginButton">로그인</button>
+    </form>
+    <button type="button" class="link" id="modeButton"></button>
+    <p class="error" id="loginError"></p>
+  </section>
+
+  <main class="app" id="appBox" hidden>
+    <div class="howto">
+      사진이 <b>묶음</b>(국회, 남산타워, 롯데월드 …)별로 나와 있어요.
+      <ul>
+        <li><b class="like">👍 좋아요</b> = 이 사진 좋아요! 마음에 드는 사진에 <b>몇 장이든</b> 누를 수 있어요.</li>
+        <li><b class="out">🙈 못 나왔어요</b> = 내가 너무 못 나왔어요. <b>묶음마다 딱 한 장</b>만 고를 수 있어요.
+          같은 묶음의 다른 사진에 누르면 표가 그 사진으로 옮겨 가요.</li>
+      </ul>
+      한 번 더 누르면 취소돼요. 사진을 누르면 크게 볼 수 있어요.
+      <small>로그인한 우리 반만 볼 수 있어요. 친구 얼굴이 나온 사진이니 저장하거나 다른 곳에 올리지 말아 주세요.</small>
+    </div>
+
+    <!-- 사진 올리기 (주로 선생님) -->
+    <details class="upload" id="uploadBox">
+      <summary>📤 사진 올리기 (선생님)</summary>
+      <div class="inside">
+        <label>
+          묶음 이름. 비워 두면 <b>파일 이름으로 저절로 나눠요</b>
+          (예: "수학여행 국회1 (3).JPEG" → "수학여행 국회", "0514 수련활동 (2).jpg" → "수련활동").
+          <input id="groupInput" maxlength="30" placeholder="비워 두면 파일 이름으로 나눠요">
+        </label>
+        <div class="drop" id="dropBox">
+          <b>여기에 사진을 끌어다 놓거나</b>
+          <button type="button" class="primary" id="pickButton">🖼️ 사진 고르기</button>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+          <small>
+            폴더 안의 사진을 전부 골라(Ctrl+A) 한 번에 올릴 수 있어요. 긴 쪽 1600px로 줄여서 올려요 (원본은 컴퓨터에 그대로 남아요).<br>
+            원래 파일 이름도 함께 적어 두어서, 나중에 결과표에서 어느 원본인지 찾을 수 있어요. HEIC 사진은 브라우저가 열 수 없어서 JPG로 바꿔서 올려 주세요.
+          </small>
+        </div>
+        <div class="upstate" id="upState" hidden>
+          <span id="upText"></span>
+          <div class="bar"><i id="upBar"></i></div>
+        </div>
+        <ul class="upfail" id="upFail"></ul>
+      </div>
+    </details>
+
+    <!-- 고르기 도구 -->
+    <div class="tools">
+      <select id="groupSelect" aria-label="묶음"><option value="">모든 묶음</option></select>
+      <select id="showSelect" aria-label="보기">
+        <option value="all">모든 사진</option>
+        <option value="todo">🙈 아직 안 고른 묶음만</option>
+        <option value="mylike">내가 👍 한 사진</option>
+        <option value="anyout">🙈 표가 있는 사진</option>
+        <option value="mine">내가 올린 사진</option>
+      </select>
+      <select id="sortSelect" aria-label="순서">
+        <option value="num">번호 순</option>
+        <option value="like">👍 많은 순</option>
+        <option value="out">🙈 많은 순</option>
+      </select>
+      <span class="grow"></span>
+      <button type="button" class="soft" id="reloadButton">🔄 새로 보기</button>
+      <button type="button" class="soft" id="csvButton">📊 결과표 받기</button>
+    </div>
+    <p class="summary" id="summary"></p>
+    <div id="sections"></div>
+    <p class="error" id="listError"></p>
+  </main>
+
+  <!-- 크게 보기 창 -->
+  <dialog class="viewer" id="viewer">
+    <div class="frame">
+      <div class="head">
+        <b id="viewTitle"></b>
+        <button type="button" id="viewClose">✕ 닫기</button>
+      </div>
+      <div class="stage">
+        <img id="viewImg" alt="">
+        <button type="button" class="arrow prev" id="viewPrev" aria-label="앞 사진">‹</button>
+        <button type="button" class="arrow next" id="viewNext" aria-label="다음 사진">›</button>
+      </div>
+      <div class="foot">
+        <div class="bigvotes">
+          <button type="button" class="vote like" id="viewLike">👍 좋아요 <span class="n"></span></button>
+          <button type="button" class="vote out" id="viewOut">🙈 못 나왔어요 <span class="n"></span></button>
+        </div>
+        <div class="who">
+          <span id="viewLikeWho"></span>
+          <span id="viewOutWho"></span>
+        </div>
+        <div class="row">
+          <span id="viewOutNote"></span>
+          <span class="keys">키보드: ← → 넘기기 · 1 좋아요 · 2 못 나왔어요 · Esc 닫기</span>
+          <button type="button" class="soft del" id="viewDelete" hidden>🗑 이 사진 지우기</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const $ = function (id) { return document.getElementById(id); };
+
+    // ───────── 서버 ─────────
+    // 메신저·잉스타·파일함과 같은 서버, 같은 계정이에요. 서버는 고치지 않고 "게시판" 이름만 새로 나눠 써요.
+    const API_URL = "https://be7dswschuowu4qnq5kcuwhhiu0zdxdj.lambda-url.ap-northeast-2.on.aws/"; // 서버 주소
+    const TOKEN_KEY = "messenger.token"; // 메신저·잉스타와 같은 이름이라 한 번 로그인하면 다 들어가져요
+
+    // 사진: 게시물 하나에 사진 한 장. 서버는 게시판 하나에서 최근 100개만 돌려주니까
+    // albuma 게시판에 90장이 차면 albumb, albumc … 로 넘어가요 (26개 × 90장 = 2340장까지).
+    const ALBUM_BOARD = "album";
+    const BOARD_LETTERS = "abcdefghijklmnopqrstuvwxyz";
+    const BOARD_FULL = 90;
+    // 👍 좋아요: 사진마다 "v"+사진 번호 게시판에 "like"를 올려요. 사진마다 따로라 여러 장에 누를 수 있어요.
+    // 🙈 못 나왔어요: 묶음마다 "o"+묶음 이름으로 만든 글자 게시판에 "고른 사진 번호"를 올려요.
+    //   한 사람은 묶음 하나에 가장 새로 올린 것 하나만 세고, 다른 사진으로 바꾸면 예전 것은 지워요.
+    const PHOTO_SIZE = 1600;   // 올릴 때 긴 쪽 길이
+    const UPLOAD_AT_ONCE = 3;  // 한꺼번에 올리는 사진 수
+    const ASK_AT_ONCE = 4;     // 한꺼번에 물어보는 고르기 결과 수
+    const FRESH = 60000;       // 고르기 결과를 새로 물어보기까지 (1분)
+    const LINK_HOURS = 5;      // 사진 주소는 6시간 쓸 수 있어서 5시간이 지나면 목록을 새로 받아요
+
+    let token = localStorage.getItem(TOKEN_KEY);
+    let me = null;         // 지금 로그인한 아이디
+    let photos = [];       // 사진 목록 (묶음 순, 그 안에서 파일 이름 순)
+    let groups = [];       // 묶음 목록 [{ key, name, photos }]
+    let boardCounts = [];  // 사진 게시판마다 사진 수
+    let loadedAt = 0;      // 사진 목록을 받은 시각
+    const boards = {};     // 고르기 게시판 이름 → { latest: { 아이디: 가장 새 글 }, myPosts: [내 글 번호], at: 받은 시각 }
+    const cards = {};      // 사진 번호(sk) → 화면의 카드
+
+    const ERROR_TEXT = {
+      BAD_ID: "아이디는 띄어쓰기 없이 2~12글자로 적어 주세요.",
+      BAD_PASSWORD: "비밀번호는 4글자부터 적을 수 있어요.",
+      BAD_CODE: "가입 코드가 맞지 않아요. 선생님께 물어보세요.",
+      ID_TAKEN: "이미 누가 쓰고 있는 아이디예요. 다른 아이디를 적어 주세요.",
+      WRONG_LOGIN: "아이디나 비밀번호가 맞지 않아요.",
+      NOT_LOGGED_IN: "다시 로그인해 주세요.",
+      NOT_YOURS: "내가 올린 사진만 지울 수 있어요.",
+      BAD_PHOTO: "이 사진은 열 수 없어요. JPG나 PNG로 바꿔서 올려 주세요.",
+      HEIC: "HEIC 사진은 브라우저가 열 수 없어요. JPG로 바꿔서 올려 주세요.",
+      BAD_WORD: "묶음 이름에 나쁜 말이 들어 있어요.",
+      TOO_MANY: "사진이 너무 많아요. 2340장까지 올릴 수 있어요.",
+      NO_SERVER: "서버에 연결하지 못했어요. 인터넷을 확인해 주세요."
+    };
+    function errorText(error) {
+      return ERROR_TEXT[error.message] || "문제가 생겼어요. 잠시 뒤에 다시 해 주세요.";
+    }
+
+    // 서버에 일 시키기 (action: 시킬 일 이름, data: 함께 보낼 내용)
+    async function call(action, data) {
+      let response;
+      try {
+        response = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify(Object.assign({ action: action, token: token }, data))
+        });
+      } catch (error) {
+        throw new Error("NO_SERVER");
+      }
+      const result = await response.json().catch(function () { return null; });
+      if (!response.ok) throw new Error((result && result.error) || "SERVER_ERROR");
+      return result;
+    }
+
+    // ───────── 나쁜 말 막기 (잉스타·파일함과 같은 목록) ─────────
+    const BAD_WORDS = [
+      "시발", "씨발", "씨빨", "씨바", "씨팔", "시팔",
+      "병신", "븅신", "지랄", "존나", "좆나", "좆까", "좆", "썅",
+      "개새끼", "개새", "새끼야", "미친놈", "미친년", "미친새끼", "또라이", "등신",
+      "니애미", "니어미", "느금마",
+      "닥쳐", "엿먹어", "꺼져라", "죽어라", "뒤져라",
+      "ㅅㅂ", "ㅆㅂ", "ㅂㅅ", "ㅄ", "ㅈㄹ", "ㅈㄴ", "ㅈㄲ", "ㄴㅇㅁ", "ㄴㄱㅁ",
+      "ㄳㄲ", "ㄱㅅㄲ", "ㅅㄲ", "ㅁㅊㄴ", "ㄲㅈ", "ㄷㅊ",
+      "fuck", "shit", "bitch"
+    ];
+    const BAD_WORD_PATTERN = new RegExp(
+      BAD_WORDS.slice().sort(function (a, b) { return b.length - a.length; }).map(function (word) {
+        return Array.from(word).join("[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z\\s]*");
+      }).join("|"),
+      "gi"
+    );
+    function hasBadWords(text) {
+      BAD_WORD_PATTERN.lastIndex = 0;
+      return BAD_WORD_PATTERN.test(text);
+    }
+
+    // ───────── 작은 도구들 ─────────
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    // 파일 이름 순서: "(2)"가 "(10)"보다 앞에 오게 숫자를 숫자로 비교해요
+    const byName = new Intl.Collator("ko", { numeric: true, sensitivity: "base" }).compare;
+
+    // 파일 이름으로 묶음 정하기
+    // "수학여행 국회1 (3).JPEG" → "수학여행 국회",  "0514 수련활동 (2).jpg" → "수련활동",
+    // "학생종합체육대회 농구출전 (5).jpg"와 "… 농구 출전 (1).JPEG"는 띄어쓰기만 달라서 같은 묶음
+    function groupFromFileName(fileName) {
+      let name = fileName.replace(/\.[^.]+$/, "");      // 끝 이름(.jpg) 빼기
+      name = name.replace(/\(\s*\d+\s*\)/g, " ");       // (3) 빼기
+      name = name.replace(/^\s*\d+\s*/, "");            // 앞의 날짜 숫자(0514) 빼기
+      name = name.replace(/\d+\s*$/, "");               // 끝 숫자(국회1 → 국회) 빼기
+      name = name.replace(/\s+/g, " ").trim();
+      return name || "기타";
+    }
+    function groupKey(name) { return name.replace(/\s+/g, ""); }
+
+    // 게시판 이름에는 영어 소문자만 쓸 수 있어요
+    function likeBoard(photo) { // 사진 번호의 숫자를 글자로 (0→a, 1→b, ...)
+      return "v" + photo.sk.replace(/\d/g, function (digit) { return "abcdefghij"[digit]; });
+    }
+    function outBoard(key) { // 묶음 이름을 섞어서 글자 14개로 만들어요 (같은 이름이면 늘 같은 글자)
+      let a = 0x811c9dc5, b = 0x9747b28c;
+      for (const ch of key) {
+        const code = ch.codePointAt(0);
+        a = Math.imul(a ^ code, 0x01000193) >>> 0;
+        b = Math.imul(b ^ code, 0x5bd1e995) >>> 0;
+      }
+      function letters(n) { let s = ""; for (let i = 0; i < 7; i++) { s += "abcdefghijklmnopqrstuvwxyz"[n % 26]; n = Math.floor(n / 26); } return s; }
+      return "o" + letters(a) + letters(b);
+    }
+
+    // 고르기 결과 읽기
+    function boardOf(name) { return boards[name] || { latest: {}, myPosts: [], at: 0, empty: true }; }
+    function likesOf(photo) { // 👍 누른 사람들
+      const latest = boardOf(likeBoard(photo)).latest;
+      return Object.keys(latest).filter(function (id) { return latest[id] === "like"; });
+    }
+    function outsOf(photo) { // 이 사진에 🙈 누른 사람들
+      const latest = boardOf(outBoard(photo.key)).latest;
+      return Object.keys(latest).filter(function (id) { return latest[id] === photo.sk; });
+    }
+    function myLike(photo) { return boardOf(likeBoard(photo)).latest[me] === "like"; }
+    function myOut(key) { // 이 묶음에서 내가 🙈 고른 사진 번호 (없으면 null)
+      const sk = boardOf(outBoard(key)).latest[me];
+      return sk && photos.some(function (photo) { return photo.sk === sk; }) ? sk : null;
+    }
+    function known(photo) { return !boardOf(likeBoard(photo)).empty && !boardOf(outBoard(photo.key)).empty; }
+
+    // ───────── 사진 목록 ─────────
+    async function loadPhotos() {
+      $("listError").textContent = "";
+      try {
+        const list = [];
+        const counts = [];
+        for (let i = 0; i < BOARD_LETTERS.length; i++) {
+          const board = ALBUM_BOARD + BOARD_LETTERS[i];
+          const items = await call("posts", { board: board });
+          counts.push(items.length);
+          items.forEach(function (item) {
+            if (!item.media || !item.media[0]) return;
+            let info = {};
+            try { info = JSON.parse(item.text || "{}"); } catch (error) { info = {}; }
+            const name = String(info.f || "");
+            const group = String(info.g || "") || groupFromFileName(name);
+            list.push({ sk: String(item.sk), board: board, author: item.author, url: item.media[0].url, name: name, group: group, key: groupKey(group) });
+          });
+          if (items.length < BOARD_FULL) break; // 다 차지 않은 게시판 뒤로는 아직 아무것도 없어요
+        }
+        // 묶음 만들기: 띄어쓰기만 다른 이름은 한 묶음 (띄어쓰기가 더 많은 이름으로 보여 줘요)
+        const found = {};
+        list.forEach(function (photo) {
+          const group = found[photo.key] || (found[photo.key] = { key: photo.key, name: photo.group, photos: [] });
+          if (photo.group.split(" ").length > group.name.split(" ").length) group.name = photo.group;
+          group.photos.push(photo);
+        });
+        groups = Object.values(found).sort(function (a, b) { return byName(a.name, b.name); });
+        photos = [];
+        groups.forEach(function (group) {
+          group.photos.sort(function (a, b) { return byName(a.name, b.name) || (a.sk < b.sk ? -1 : 1); });
+          group.photos.forEach(function (photo) { photo.group = group.name; photos.push(photo); });
+        });
+        photos.forEach(function (photo, index) { photo.num = index + 1; });
+        boardCounts = counts;
+        loadedAt = Date.now();
+        drawGroupSelect();
+        drawAll();
+        loadAllVotes(false); // 고르기 결과는 뒤에서 차례로 받아 와요
+      } catch (error) {
+        $("listError").textContent = errorText(error);
+        if (error.message === "NOT_LOGGED_IN") leave();
+      }
+    }
+
+    function drawGroupSelect() {
+      const select = $("groupSelect");
+      const now = select.value;
+      select.textContent = "";
+      select.append(new Option("모든 묶음 (" + groups.length + "개)", ""));
+      groups.forEach(function (group) { select.append(new Option(group.name + " (" + group.photos.length + ")", group.key)); });
+      select.value = groups.some(function (group) { return group.key === now; }) ? now : "";
+    }
+
+    // 지금 고른 보기·순서에 맞는 묶음과 사진들
+    function shownGroups() {
+      const only = $("groupSelect").value;
+      const show = $("showSelect").value;
+      const sort = $("sortSelect").value;
+      return groups.filter(function (group) {
+        if (only && group.key !== only) return false;
+        if (show === "todo") return !myOut(group.key);
+        return true;
+      }).map(function (group) {
+        const list = group.photos.filter(function (photo) {
+          if (show === "mylike") return myLike(photo);
+          if (show === "anyout") return outsOf(photo).length > 0;
+          if (show === "mine") return photo.author === me;
+          return true;
+        });
+        if (sort !== "num") {
+          const count = sort === "like" ? likesOf : outsOf;
+          list.sort(function (a, b) { return count(b).length - count(a).length || a.num - b.num; });
+        }
+        return { group: group, photos: list };
+      }).filter(function (part) { return part.photos.length; });
+    }
+    function shownPhotos() {
+      return shownGroups().reduce(function (all, part) { return all.concat(part.photos); }, []);
+    }
+
+    function drawAll() {
+      const box = $("sections");
+      box.textContent = "";
+      Object.keys(cards).forEach(function (sk) { delete cards[sk]; });
+      cardWatcher.disconnect();
+      visible.clear();
+      const parts = shownGroups();
+      if (!parts.length) {
+        box.append(el("p", "empty", photos.length ? "여기에 맞는 사진이 없어요." : "아직 올린 사진이 없어요. 선생님이 사진을 올리면 여기에 보여요."));
+      }
+      parts.forEach(function (part) {
+        const section = el("section", "sec");
+        section.dataset.key = part.group.key;
+        const title = el("h2", "", part.group.name);
+        title.append(el("small", "", part.group.photos.length + "장"));
+        section.append(title, el("p", "mineout"));
+        const grid = el("div", "grid");
+        part.photos.forEach(function (photo) { grid.append(makeCard(photo)); });
+        section.append(grid);
+        box.append(section);
+        paintGroup(part.group.key);
+      });
+      drawSummary();
+    }
+
+    function makeCard(photo) {
+      const card = el("div", "card");
+      card.dataset.sk = photo.sk;
+      const pic = el("button", "pic");
+      pic.type = "button";
+      pic.title = "눌러서 크게 보기";
+      const img = el("img");
+      img.src = photo.url;
+      img.alt = "사진 " + photo.num;
+      img.loading = "lazy";
+      pic.append(img, el("span", "num", "#" + photo.num), el("span", "tags"));
+      pic.addEventListener("click", function () { openViewer(photo); });
+      const buttons = el("div", "votes");
+      const like = el("button", "vote like");
+      like.type = "button";
+      like.title = "좋아요 (여러 장에 누를 수 있어요)";
+      like.append("👍 ", el("span", "n"));
+      like.addEventListener("click", function () { toggleLike(photo); });
+      const out = el("button", "vote out");
+      out.type = "button";
+      out.title = "내가 못 나왔어요 (묶음마다 한 장만)";
+      out.append("🙈 ", el("span", "n"));
+      out.addEventListener("click", function () { chooseOut(photo); });
+      buttons.append(like, out);
+      card.append(pic);
+      if (photo.name) {
+        const name = el("div", "name", photo.name);
+        name.title = photo.name;
+        card.append(name);
+      }
+      card.append(buttons);
+      cards[photo.sk] = card;
+      paintCard(photo);
+      cardWatcher.observe(card);
+      return card;
+    }
+
+    // 카드 하나의 버튼·숫자·테두리만 다시 그리기
+    function paintCard(photo) {
+      const card = cards[photo.sk];
+      if (!card) return;
+      const ready = known(photo);
+      const liked = myLike(photo);
+      const outed = myOut(photo.key) === photo.sk;
+      card.classList.toggle("like", liked);
+      card.classList.toggle("out", outed);
+      const tags = card.querySelector(".tags");
+      tags.textContent = "";
+      if (liked) tags.append(el("span", "l", "👍"));
+      if (outed) tags.append(el("span", "o", "🙈 내 표"));
+      const like = card.querySelector(".vote.like");
+      const out = card.querySelector(".vote.out");
+      like.classList.toggle("on", liked);
+      out.classList.toggle("on", outed);
+      like.querySelector(".n").textContent = ready ? likesOf(photo).length : "…";
+      out.querySelector(".n").textContent = ready ? outsOf(photo).length : "…";
+      like.disabled = Boolean(busy[likeBoard(photo)]);
+      out.disabled = Boolean(busy[outBoard(photo.key)]);
+    }
+    // 묶음 하나: 그 안의 카드 전부와 "내 🙈 표" 줄
+    function paintGroup(key) {
+      const group = groups.find(function (g) { return g.key === key; });
+      if (!group) return;
+      group.photos.forEach(paintCard);
+      const section = document.querySelector('.sec[data-key="' + CSS.escape(key) + '"]');
+      if (!section) return;
+      const line = section.querySelector(".mineout");
+      const sk = myOut(key);
+      const photo = sk && photos.find(function (p) { return p.sk === sk; });
+      line.textContent = "";
+      line.classList.toggle("done", Boolean(photo));
+      if (boardOf(outBoard(key)).empty) line.append("🙈 내 표: 확인하는 중…");
+      else if (photo) line.append("🙈 내 표: ", el("b", "", "#" + photo.num), " 사진 (바꾸려면 다른 사진의 🙈를 눌러요)");
+      else line.append("🙈 아직 안 골랐어요. 내가 너무 못 나온 사진이 있으면 한 장 골라 주세요.");
+    }
+
+    function drawSummary() {
+      if (!photos.length) { $("summary").textContent = ""; return; }
+      const ready = photos.filter(known).length;
+      const outDone = groups.filter(function (group) { return myOut(group.key); }).length;
+      const likeCount = photos.filter(myLike).length;
+      const box = $("summary");
+      box.textContent = "";
+      box.append("사진 " + photos.length + "장 · 묶음 " + groups.length + "개 · 내가 🙈 고른 묶음 ",
+        el("b", "", outDone + "/" + groups.length), " · 내가 👍 한 사진 ", el("b", "", likeCount + "장"));
+      if (ready < photos.length) box.append(" · 고르기 결과 모으는 중 " + ready + "/" + photos.length);
+    }
+
+    // ───────── 고르기 결과 받아 오기 ─────────
+    // 한꺼번에 너무 많이 묻지 않게 ASK_AT_ONCE개씩만 물어봐요
+    const waiting = [];
+    let asking = 0;
+    const pending = {}; // 게시판 이름 → 물어보는 중인 약속(Promise)
+    function loadBoard(name, force) {
+      const old = boards[name];
+      if (!force && old && Date.now() - old.at < FRESH) return Promise.resolve(old);
+      if (!force && pending[name]) return pending[name];
+      const job = new Promise(function (resolve) {
+        const item = { name: name, resolve: resolve };
+        if (force) waiting.unshift(item); else waiting.push(item); // 지금 누른 것은 먼저 물어봐요
+      });
+      pending[name] = job;
+      pump();
+      return job;
+    }
+    function pump() {
+      while (asking < ASK_AT_ONCE && waiting.length) {
+        const next = waiting.shift();
+        asking++;
+        call("posts", { board: next.name }).then(function (items) {
+          const result = { latest: {}, myPosts: [], at: Date.now() };
+          items.forEach(function (item) { // 새것부터 와요. 한 사람은 가장 새것 하나만 세요
+            if (item.author === me) result.myPosts.push(String(item.sk));
+            if (!(item.author in result.latest)) result.latest[item.author] = String(item.text || "");
+          });
+          if (busy[next.name] !== "sending") boards[next.name] = result; // 내가 보내는 중이면 화면에 보인 것을 그대로 둬요
+          return result;
+        }).catch(function (error) {
+          if (error.message === "NOT_LOGGED_IN") leave();
+          return boardOf(next.name);
+        }).then(function (result) {
+          asking--;
+          if (pending[next.name]) delete pending[next.name];
+          repaintBoard(next.name);
+          next.resolve(result);
+          pump();
+        });
+      }
+    }
+    // 게시판 하나가 바뀌면 그 게시판을 쓰는 카드만 다시 그려요
+    function repaintBoard(name) {
+      if (name[0] === "o") {
+        groups.forEach(function (group) { if (outBoard(group.key) === name) paintGroup(group.key); });
+      } else {
+        const photo = photos.find(function (p) { return likeBoard(p) === name; });
+        if (photo) paintCard(photo);
+      }
+      if (viewing && (likeBoard(viewing) === name || outBoard(viewing.key) === name)) paintViewer();
+      drawSummarySoon();
+    }
+    let summaryTimer = null;
+    function drawSummarySoon() {
+      clearTimeout(summaryTimer);
+      summaryTimer = setTimeout(drawSummary, 150);
+    }
+    function loadAllVotes(force) {
+      const jobs = groups.map(function (group) { return loadBoard(outBoard(group.key), force); });
+      photos.forEach(function (photo) { jobs.push(loadBoard(likeBoard(photo), force)); });
+      return Promise.all(jobs);
+    }
+    // 화면에 보이는 카드는 1분마다 친구들이 고른 결과를 새로 받아 와요
+    const visible = new Set();
+    const cardWatcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        const sk = entry.target.dataset.sk;
+        if (entry.isIntersecting) visible.add(sk); else visible.delete(sk);
+      });
+    });
+    setInterval(function () {
+      if (document.hidden || !me) return;
+      if (Date.now() - loadedAt > LINK_HOURS * 3600000) { loadPhotos(); return; }
+      const keys = new Set();
+      photos.forEach(function (photo) {
+        if (!visible.has(photo.sk)) return;
+        loadBoard(likeBoard(photo), false);
+        keys.add(photo.key);
+      });
+      keys.forEach(function (key) { loadBoard(outBoard(key), false); });
+    }, 30000);
+
+    // ───────── 고르기 ─────────
+    const busy = {}; // 게시판 이름 → "checking"(지금 결과 확인 중) 또는 "sending"(서버에 보내는 중)
+    // 게시판에 내 글을 하나만 남겨요: decide(지금 내 글)가 새 글을 돌려주면 올리고, null이면 취소.
+    // 새 글을 먼저 올린 다음 예전 내 글을 모두 지워요 (두 기기에서 눌러 여러 개가 있어도 하나만 남아요)
+    async function vote(board, decide) {
+      if (busy[board]) return;
+      busy[board] = "checking";
+      repaintBoard(board);
+      try {
+        const before = await loadBoard(board, true);
+        const text = decide(before.latest[me]);
+        busy[board] = "sending";
+        // 화면부터 바로 바꿔 보여 줘요
+        const after = { latest: Object.assign({}, before.latest), myPosts: [], at: before.at };
+        if (text === null) delete after.latest[me]; else after.latest[me] = text;
+        boards[board] = after;
+        repaintBoard(board);
+        if (text !== null) await call("post", { board: board, text: text });
+        for (const sk of before.myPosts) await call("remove", { board: board, sk: sk });
+      } catch (error) {
+        alert(errorText(error));
+        if (error.message === "NOT_LOGGED_IN") { busy[board] = false; leave(); return; }
+      }
+      busy[board] = false;
+      await loadBoard(board, true); // 서버에 정말 그렇게 됐는지 다시 확인해요
+    }
+    // 👍: 사진마다 켜고 끄기
+    function toggleLike(photo) {
+      return vote(likeBoard(photo), function (mine) { return mine === "like" ? null : "like"; });
+    }
+    // 🙈: 묶음마다 한 장. 같은 사진을 또 누르면 취소, 다른 사진을 누르면 그 사진으로 옮겨요
+    function chooseOut(photo) {
+      return vote(outBoard(photo.key), function (mine) { return mine === photo.sk ? null : photo.sk; });
+    }
+
+    // ───────── 크게 보기 ─────────
+    let viewing = null;  // 크게 보는 사진
+    let viewList = [];   // 창을 열 때의 사진 순서 (‹ › 로 넘길 때 써요)
+    function openViewer(photo) {
+      viewList = shownPhotos();
+      if (!viewList.includes(photo)) viewList = [photo];
+      showInViewer(photo);
+      if (!$("viewer").open) $("viewer").showModal();
+    }
+    function showInViewer(photo) {
+      viewing = photo;
+      $("viewImg").src = photo.url;
+      $("viewImg").alt = "사진 " + photo.num;
+      paintViewer();
+      loadBoard(likeBoard(photo), true);
+      loadBoard(outBoard(photo.key), true);
+      const at = viewList.indexOf(photo);
+      if (viewList[at + 1]) new Image().src = viewList[at + 1].url; // 다음 사진을 미리 받아 두면 넘길 때 빨라요
+    }
+    function paintViewer() {
+      if (!viewing) return;
+      const photo = viewing;
+      const at = viewList.indexOf(photo);
+      const ready = known(photo);
+      const likes = likesOf(photo);
+      const outs = outsOf(photo);
+      const liked = myLike(photo);
+      const outSk = myOut(photo.key);
+      $("viewTitle").textContent = "#" + photo.num + " · " + photo.group + (photo.name ? " · " + photo.name : "") + " · " + (at + 1) + " / " + viewList.length;
+      $("viewPrev").disabled = at <= 0;
+      $("viewNext").disabled = at >= viewList.length - 1;
+      $("viewLike").classList.toggle("on", liked);
+      $("viewOut").classList.toggle("on", outSk === photo.sk);
+      $("viewLike").querySelector(".n").textContent = ready ? likes.length : "…";
+      $("viewOut").querySelector(".n").textContent = ready ? outs.length : "…";
+      $("viewLike").disabled = Boolean(busy[likeBoard(photo)]);
+      $("viewOut").disabled = Boolean(busy[outBoard(photo.key)]);
+      $("viewLikeWho").textContent = likes.length ? "👍 " + likes.join(", ") : "";
+      $("viewOutWho").textContent = outs.length ? "🙈 " + outs.join(", ") : "";
+      const outPhoto = outSk && photos.find(function (p) { return p.sk === outSk; });
+      $("viewOutNote").textContent = outPhoto && outSk !== photo.sk
+        ? "이 묶음의 내 🙈 표는 #" + outPhoto.num + " 사진에 있어요. 여기서 누르면 이 사진으로 옮겨 가요."
+        : "";
+      $("viewDelete").hidden = photo.author !== me;
+    }
+    function step(by) {
+      const next = viewList[viewList.indexOf(viewing) + by];
+      if (next) showInViewer(next);
+    }
+    function closeViewer() {
+      if ($("viewer").open) $("viewer").close();
+    }
+    $("viewer").addEventListener("close", function () {
+      viewing = null;
+      // 창에서 고른 것이 목록의 보기(예: 아직 안 고른 묶음)와 맞도록 다시 그려요
+      if ($("showSelect").value !== "all" || $("sortSelect").value !== "num") drawAll();
+    });
+    $("viewClose").addEventListener("click", closeViewer);
+    $("viewer").addEventListener("click", function (event) { if (event.target === this) closeViewer(); });
+    $("viewPrev").addEventListener("click", function () { step(-1); });
+    $("viewNext").addEventListener("click", function () { step(1); });
+    $("viewLike").addEventListener("click", function () { if (viewing) toggleLike(viewing); });
+    $("viewOut").addEventListener("click", function () { if (viewing) chooseOut(viewing); });
+    document.addEventListener("keydown", function (event) {
+      if (!$("viewer").open || !viewing) return;
+      if (event.key === "ArrowLeft") step(-1);
+      else if (event.key === "ArrowRight") step(1);
+      else if (event.key === "1") toggleLike(viewing);
+      else if (event.key === "2") chooseOut(viewing);
+      else return;
+      event.preventDefault();
+    });
+    // 핸드폰에서는 사진을 옆으로 밀어서 넘겨요
+    let touchX = null;
+    $("viewImg").addEventListener("touchstart", function (event) { touchX = event.touches[0].clientX; }, { passive: true });
+    $("viewImg").addEventListener("touchend", function (event) {
+      if (touchX === null) return;
+      const moved = event.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(moved) > 50) step(moved < 0 ? 1 : -1);
+    });
+    $("viewDelete").addEventListener("click", async function () {
+      const photo = viewing;
+      if (!photo || !confirm("#" + photo.num + " 사진을 지울까요? 지우면 되돌릴 수 없어요.")) return;
+      this.disabled = true;
+      try {
+        await call("remove", { board: photo.board, sk: photo.sk });
+        const at = viewList.indexOf(photo);
+        viewList = viewList.filter(function (p) { return p !== photo; });
+        if (viewList.length) showInViewer(viewList[Math.min(at, viewList.length - 1)]); else closeViewer();
+        await loadPhotos();
+      } catch (error) {
+        alert(errorText(error));
+      }
+      this.disabled = false;
+    });
+
+    // ───────── 결과표 (엑셀에서 열려요) ─────────
+    $("csvButton").addEventListener("click", async function () {
+      if (!photos.length) { alert("아직 사진이 없어요."); return; }
+      const button = this;
+      button.disabled = true;
+      button.textContent = "⏳ 결과 모으는 중…";
+      await loadAllVotes(true);
+      const rows = [["번호", "묶음", "원래 파일 이름", "좋아요 수", "못 나왔어요 수", "좋아요 누른 사람", "못 나왔다고 한 사람", "올린 사람"]];
+      photos.forEach(function (photo) {
+        const likes = likesOf(photo);
+        const outs = outsOf(photo);
+        rows.push([photo.num, photo.group, photo.name, likes.length, outs.length, likes.join(" "), outs.join(" "), photo.author]);
+      });
+      const text = rows.map(function (row) {
+        return row.map(function (cell) {
+          let value = String(cell);
+          if (/^[=+\-@]/.test(value)) value = "'" + value; // 엑셀이 계산식으로 읽지 않게
+          return '"' + value.replace(/"/g, '""') + '"';
+        }).join(",");
+      }).join("\r\n");
+      const day = new Date();
+      const link = el("a");
+      link.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
+      link.download = "졸업앨범 사진 고르기 결과 " + day.getFullYear() + "-" + (day.getMonth() + 1) + "-" + day.getDate() + ".csv";
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 10000);
+      button.disabled = false;
+      button.textContent = "📊 결과표 받기";
+    });
+
+    // ───────── 사진 올리기 ─────────
+    // 사진 파일을 작게 줄이기 (maxSize: 가장 긴 쪽의 길이)
+    function shrinkPhoto(file, maxSize) {
+      return new Promise(function (resolve, reject) {
+        const image = new Image();
+        image.onload = function () {
+          const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(image.src);
+          canvas.toBlob(function (blob) { blob ? resolve(blob) : reject(new Error("BAD_PHOTO")); }, "image/jpeg", 0.85);
+        };
+        image.onerror = function () { URL.revokeObjectURL(image.src); reject(new Error("BAD_PHOTO")); };
+        image.src = URL.createObjectURL(file);
+      });
+    }
+    // 다음 사진을 넣을 게시판 (90장이 차면 다음 게시판으로)
+    function nextBoard() {
+      let i = boardCounts.findIndex(function (count) { return count < BOARD_FULL; });
+      if (i < 0) i = boardCounts.length;
+      if (i >= BOARD_LETTERS.length) throw new Error("TOO_MANY");
+      boardCounts[i] = (boardCounts[i] || 0) + 1;
+      return ALBUM_BOARD + BOARD_LETTERS[i];
+    }
+    async function uploadOne(file, group) {
+      if (/\.hei[cf]$/i.test(file.name)) throw new Error("HEIC");
+      const blob = await shrinkPhoto(file, PHOTO_SIZE);
+      const place = await call("upload", { type: "image/jpeg" });
+      let response;
+      try {
+        response = await fetch(place.url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+      } catch (error) {
+        throw new Error("NO_SERVER");
+      }
+      if (!response.ok) throw new Error("SERVER_ERROR");
+      const board = nextBoard();
+      await call("post", { board: board, text: JSON.stringify({ g: group, f: file.name.slice(0, 120) }), media: [{ kind: "image", key: place.key }] });
+    }
+    let uploading = false;
+    async function addPhotos(fileList) {
+      const files = Array.from(fileList).filter(function (file) { return /^image\//.test(file.type) || /\.(jpe?g|png|gif|webp|bmp|hei[cf])$/i.test(file.name); });
+      if (!files.length) return;
+      if (uploading) { alert("올리는 중이에요. 다 올라간 뒤에 더 올려 주세요."); return; }
+      const typed = $("groupInput").value.trim();
+      if (hasBadWords(typed)) { alert(ERROR_TEXT.BAD_WORD); return; }
+      // 이미 올린 사진(같은 파일 이름)은 또 올리지 않아요
+      const have = new Set(photos.map(function (photo) { return photo.name; }));
+      const fresh = files.filter(function (file) { return !have.has(file.name); });
+      const skipped = files.length - fresh.length;
+      if (skipped && !fresh.length) { alert("고른 사진 " + files.length + "장은 모두 이미 올라가 있어요."); return; }
+      // 묶음 순, 파일 이름 순으로 올려요
+      const jobs = fresh.map(function (file) { return { file: file, group: typed || groupFromFileName(file.name) }; });
+      jobs.sort(function (a, b) { return byName(a.group, b.group) || byName(a.file.name, b.file.name); });
+      uploading = true;
+      $("pickButton").disabled = true;
+      $("upFail").textContent = "";
+      $("upState").hidden = false;
+      let done = 0, failed = 0;
+      function show() {
+        $("upText").textContent = "📤 " + jobs.length + "장 중 " + done + "장 올렸어요" + (failed ? " · " + failed + "장 실패" : "") + (skipped ? " (이미 있는 " + skipped + "장은 건너뜀)" : "");
+        $("upBar").style.width = Math.round((done + failed) / jobs.length * 100) + "%";
+      }
+      show();
+      await loadPhotos(); // 게시판이 몇 장 찼는지 먼저 새로 알아봐요
+      async function worker() {
+        while (jobs.length) {
+          const job = jobs.shift();
+          try {
+            await uploadOne(job.file, job.group);
+            done++;
+          } catch (error) {
+            failed++;
+            $("upFail").append(el("li", "", job.file.name + " · " + errorText(error)));
+            if (error.message === "NOT_LOGGED_IN" || error.message === "TOO_MANY") jobs.length = 0;
+          }
+          show();
+        }
+      }
+      const total = jobs.length;
+      const workers = [];
+      for (let i = 0; i < UPLOAD_AT_ONCE; i++) workers.push(worker());
+      await Promise.all(workers);
+      $("upText").textContent = (failed ? "⚠️ " : "✅ ") + done + "장 올렸어요" + (failed ? ", " + failed + "장은 못 올렸어요" : "") + (skipped ? " (이미 있는 " + skipped + "장은 건너뜀)" : "");
+      $("upBar").style.width = total ? "100%" : "0";
+      uploading = false;
+      $("pickButton").disabled = false;
+      await loadPhotos();
+    }
+    $("pickButton").addEventListener("click", function () { $("fileInput").click(); });
+    $("fileInput").addEventListener("change", function () {
+      addPhotos(this.files);
+      this.value = "";
+    });
+    const drop = $("dropBox");
+    ["dragenter", "dragover"].forEach(function (name) {
+      drop.addEventListener(name, function (event) { event.preventDefault(); drop.classList.add("over"); });
+    });
+    ["dragleave", "drop"].forEach(function (name) {
+      drop.addEventListener(name, function () { drop.classList.remove("over"); });
+    });
+    drop.addEventListener("drop", function (event) {
+      event.preventDefault();
+      addPhotos(event.dataTransfer.files);
+    });
+    window.addEventListener("dragover", function (event) { event.preventDefault(); });
+    window.addEventListener("drop", function (event) { event.preventDefault(); });
+
+    $("groupSelect").addEventListener("change", drawAll);
+    $("showSelect").addEventListener("change", drawAll);
+    $("sortSelect").addEventListener("change", drawAll);
+    $("reloadButton").addEventListener("click", function () {
+      loadPhotos().then(function () { return loadAllVotes(true); }).then(drawAll);
+    });
+
+    // ───────── 로그인 ─────────
+    let signupMode = false;
+    let needsCode = true;
+
+    function setMode(signup) {
+      signupMode = signup;
+      $("loginTitle").textContent = signup ? "계정 만들기" : "로그인";
+      $("loginHelp").textContent = signup
+        ? "진짜 이름 말고 별명으로 아이디를 지어 주세요. 비밀번호는 다른 곳에서 쓰는 것 말고 새로 지어 주세요."
+        : "message나 잉스타, 파일함 계정이 있으면 그 아이디와 비밀번호로 들어올 수 있어요.";
+      $("loginButton").textContent = signup ? "가입하기" : "로그인";
+      $("modeButton").textContent = signup ? "이미 계정이 있어요. 로그인하기" : "처음이에요. 계정 만들기";
+      $("passwordInput").autocomplete = signup ? "new-password" : "current-password";
+      $("codeInput").hidden = !(signup && needsCode);
+      $("loginError").textContent = "";
+    }
+    $("modeButton").addEventListener("click", function () { setMode(!signupMode); });
+
+    $("loginForm").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const id = $("idInput").value.trim();
+      const password = $("passwordInput").value;
+      if (Array.from(id).length < 2 || /\s/.test(id)) { $("loginError").textContent = ERROR_TEXT.BAD_ID; return; }
+      if (password.length < 4) { $("loginError").textContent = ERROR_TEXT.BAD_PASSWORD; return; }
+      $("loginButton").disabled = true;
+      $("loginError").textContent = "";
+      try {
+        const result = signupMode
+          ? await call("signup", { id: id, password: password, code: $("codeInput").value.trim() })
+          : await call("login", { id: id, password: password });
+        token = result.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        $("loginForm").reset();
+        enter(result.id);
+      } catch (error) {
+        $("loginError").textContent = errorText(error);
+      }
+      $("loginButton").disabled = false;
+    });
+
+    function enter(id) {
+      me = id;
+      $("meName").textContent = id;
+      $("meBox").hidden = false;
+      $("loginBox").hidden = true;
+      $("appBox").hidden = false;
+      loadPhotos();
+    }
+
+    function leave() {
+      if (!me && !token) return;
+      me = null;
+      token = null;
+      photos = [];
+      groups = [];
+      Object.keys(boards).forEach(function (name) { delete boards[name]; });
+      localStorage.removeItem(TOKEN_KEY);
+      closeViewer();
+      $("meBox").hidden = true;
+      $("appBox").hidden = true;
+      $("loginBox").hidden = false;
+      setMode(false);
+    }
+
+    $("logoutButton").addEventListener("click", function () {
+      call("logout").catch(function () {});
+      leave();
+    });
+
+    // ───────── 시작 ─────────
+    async function start() {
+      try {
+        needsCode = (await call("info")).needsCode;
+      } catch (error) {
+        // 서버에 물어보지 못하면 가입 코드 칸을 보여 줘요
+      }
+      setMode(false);
+      if (token) {
+        try {
+          const result = await call("whoami");
+          enter(result.id);
+          return;
+        } catch (error) {
+          if (error.message === "NOT_LOGGED_IN") { token = null; localStorage.removeItem(TOKEN_KEY); }
+        }
+      }
+      $("loginBox").hidden = false;
+    }
+    start();
+  </script>
+</body>
+</html>
